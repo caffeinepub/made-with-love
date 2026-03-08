@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
@@ -865,37 +864,14 @@ const fallbackGifts = [
 
 // ─── Main App ──────────────────────────────────────────────────────
 export default function App() {
-  const { actor, isFetching } = useActor();
+  useActor();
 
   const [candleBlown, setCandleBlown] = useState(false);
   const [showSmoke, setShowSmoke] = useState(false);
   const [giftsVisible, setGiftsVisible] = useState(false);
   const [selectedLetter, setSelectedLetter] = useState<LoveLetter | null>(null);
 
-  // Fetch all gift boxes
-  const { data: giftBoxes = [] } = useQuery<GiftBox[]>({
-    queryKey: ["giftBoxes"],
-    queryFn: async () => {
-      if (!actor) return [];
-      return actor.getAllGiftBoxes();
-    },
-    enabled: !!actor && !isFetching,
-  });
-
-  // Fetch all love letters
-  const { data: loveLetters = [] } = useQuery<LoveLetter[]>({
-    queryKey: ["loveLetters"],
-    queryFn: async () => {
-      if (!actor) return [];
-      return actor.getAllLoveLetters();
-    },
-    enabled: !!actor && !isFetching,
-  });
-
-  // Map letterIds to letter objects
-  const letterMap = new Map<string, LoveLetter>(
-    loveLetters.map((l) => [l.id.toString(), l]),
-  );
+  // Letters are hardcoded in fallbackGifts below — no backend fetch needed
 
   const handleBlowCandle = useCallback(() => {
     if (candleBlown) return;
@@ -904,14 +880,6 @@ export default function App() {
     setTimeout(() => setShowSmoke(false), 1400);
     setTimeout(() => setGiftsVisible(true), 800);
   }, [candleBlown]);
-
-  const handleOpenGift = useCallback(
-    (giftBox: GiftBox) => {
-      const letter = letterMap.get(giftBox.loveLetterId.toString());
-      if (letter) setSelectedLetter(letter);
-    },
-    [letterMap],
-  );
 
   const handleCloseModal = useCallback(() => {
     setSelectedLetter(null);
@@ -950,8 +918,38 @@ export default function App() {
             A message just for you
           </motion.p>
 
-          {/* Main heading */}
+          {/* Happy Birthday heading */}
           <motion.h1
+            initial={{ opacity: 0, scale: 0.85, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{
+              delay: 0.3,
+              duration: 1,
+              type: "spring",
+              stiffness: 90,
+              damping: 14,
+            }}
+            className="font-display text-center mb-1"
+            style={{
+              fontSize: "clamp(2.6rem, 9vw, 5rem)",
+              fontWeight: 700,
+              fontStyle: "italic",
+              background:
+                "linear-gradient(120deg, var(--rose-deep) 0%, var(--gold) 50%, var(--rose-mid) 100%)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+              lineHeight: 1.1,
+              letterSpacing: "-0.01em",
+              textShadow: "none",
+              filter: "drop-shadow(0 2px 12px oklch(0.55 0.175 10 / 0.18))",
+            }}
+          >
+            Happy Birthday
+          </motion.h1>
+
+          {/* Name heading */}
+          <motion.h2
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
@@ -972,7 +970,7 @@ export default function App() {
             }}
           >
             Yash Dwivedi
-          </motion.h1>
+          </motion.h2>
 
           {/* Gold divider */}
           <motion.div
@@ -1167,26 +1165,18 @@ export default function App() {
                 </p>
               </motion.div>
 
-              {/* Gift grid */}
+              {/* Gift grid — always use fallback boxes so personalized messages show */}
               <div className="flex flex-wrap justify-center gap-8 sm:gap-12">
-                {giftBoxes.slice(0, 3).map((giftBox, i) => (
+                {fallbackGifts.map((gift, i) => (
                   <GiftBoxCard
-                    key={giftBox.id.toString()}
-                    giftBox={giftBox}
+                    key={gift.box.id.toString()}
+                    giftBox={gift.box}
                     index={i}
-                    onOpen={handleOpenGift}
+                    onOpen={() => {
+                      setSelectedLetter(gift.letter);
+                    }}
                   />
                 ))}
-                {/* Fallback if no backend data yet */}
-                {giftBoxes.length === 0 &&
-                  fallbackGifts.map((gift, i) => (
-                    <GiftBoxCard
-                      key={gift.box.id.toString()}
-                      giftBox={gift.box}
-                      index={i}
-                      onOpen={() => setSelectedLetter(gift.letter)}
-                    />
-                  ))}
               </div>
             </motion.section>
           )}
